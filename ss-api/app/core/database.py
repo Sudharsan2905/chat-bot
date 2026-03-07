@@ -1,32 +1,25 @@
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker, Session
-from typing import Generator
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import sessionmaker, Session, DeclarativeBase
 from app.core.config import get_settings
 
-settings = get_settings()
 
-engine = create_engine(
-    settings.DATABASE_URL,
-    echo=settings.DATABASE_ECHO,
-    connect_args={"check_same_thread": False},
-    pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
-)
-
-SessionLocal = sessionmaker(autoflush=False, autocommit=False, bind=engine)
-
-Base = declarative_base()
+class Base(DeclarativeBase):
+    pass
 
 
-def get_db() -> Generator[Session, None, None]:
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+def create_db_engine() -> Engine:
+    settings = get_settings()
+    return create_engine(
+        settings.DATABASE_URL,
+        echo=settings.DATABASE_ECHO,
+        connect_args={"check_same_thread": False},
+        pool_pre_ping=True,
+    )
 
 
-def init_database():
+def create_session_factory(engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(autoflush=False, autocommit=False, bind=engine)
+
+
+def init_database(engine: Engine) -> None:
     Base.metadata.create_all(bind=engine)

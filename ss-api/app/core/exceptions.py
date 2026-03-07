@@ -1,21 +1,34 @@
-from fastapi import HTTPException, status
+from fastapi import status
 
 
-class NotFoundException(HTTPException):
-    def __init__(self, detail: str = "Resource Not Found"):
-        super().__init__(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+class AppException(Exception):
+    def __init__(self, status_code: int, message: str, detail: str = "") -> None:
+        self.status_code = status_code
+        self.message = message
+        self.detail = detail
+        super().__init__(message)
 
 
-class BadRequestException(HTTPException):
-    def __init__(self, detail: str = "Bad Request"):
-        super().__init__(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+class NotFoundException(AppException):
+    def __init__(self, message: str = "Resource not found", detail: str = "") -> None:
+        super().__init__(status.HTTP_404_NOT_FOUND, message, detail)
 
 
-class UnauthorizedException(HTTPException):
-    def __init__(self, detail: str = "Unauthorized"):
-        super().__init__(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+class BadRequestException(AppException):
+    def __init__(self, message: str = "Bad request", detail: str = "") -> None:
+        super().__init__(status.HTTP_400_BAD_REQUEST, message, detail)
 
 
-class ConflictException(HTTPException):
-    def __init__(self, detail: str = "Resource Already Found"):
-        super().__init__(status_code=status.HTTP_409_CONFLICT, detail=detail)
+class UnauthorizedException(AppException):
+    def __init__(self, message: str = "Unauthorized", detail: str = "") -> None:
+        super().__init__(status.HTTP_401_UNAUTHORIZED, message, detail)
+
+
+class ForbiddenException(AppException):
+    def __init__(self, message: str = "Forbidden", detail: str = "") -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, message, detail)
+
+
+class ConflictException(AppException):
+    def __init__(self, message: str = "Resource already exists", detail: str = "") -> None:
+        super().__init__(status.HTTP_409_CONFLICT, message, detail)
