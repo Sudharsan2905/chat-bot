@@ -7,7 +7,11 @@ from fastapi import UploadFile
 from chromadb.api.models.Collection import Collection
 from app.core.config import get_settings
 from app.core.exceptions import BadRequestException
-from app.components.document.document_schema import DocumentUploadResponse, DocumentListResponse, BulkUploadResponse
+from app.components.document.document_schema import (
+    DocumentUploadResponse,
+    DocumentListResponse,
+    BulkUploadResponse,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -17,14 +21,18 @@ class DocumentService:
         self.collection = collection
         self.settings = get_settings()
 
-    async def ingest_file(self, file: UploadFile, user_id: int) -> DocumentUploadResponse:
+    async def ingest_file(
+        self, file: UploadFile, user_id: int
+    ) -> DocumentUploadResponse:
         self._validate_file(file)
         raw = await file.read()
         content = self._extract_text(raw, file.filename or "unknown")
         chunks = self._split_text(content)
 
         if not chunks:
-            raise BadRequestException(message="Empty file", detail="File contains no extractable text")
+            raise BadRequestException(
+                message="Empty file", detail="File contains no extractable text"
+            )
 
         filename = file.filename or "unknown"
         ids = [f"{user_id}_{filename}_{uuid.uuid4().hex[:8]}" for _ in chunks]
@@ -34,11 +42,15 @@ class DocumentService:
         ]
 
         self.collection.add(documents=chunks, ids=ids, metadatas=metadatas)
-        logger.info("Ingested %d chunks from '%s' for user %d", len(chunks), filename, user_id)
+        logger.info(
+            "Ingested %d chunks from '%s' for user %d", len(chunks), filename, user_id
+        )
 
         return DocumentUploadResponse(filename=filename, chunks_count=len(chunks))
 
-    async def ingest_files(self, files: list[UploadFile], user_id: int) -> BulkUploadResponse:
+    async def ingest_files(
+        self, files: list[UploadFile], user_id: int
+    ) -> BulkUploadResponse:
         results: list[DocumentUploadResponse] = []
         total = 0
         for file in files:
@@ -54,14 +66,18 @@ class DocumentService:
             for meta in all_metadata["metadatas"]:
                 filenames.add(meta.get("filename", "unknown"))
         total_chunks = len(all_metadata["ids"]) if all_metadata["ids"] else 0
-        return DocumentListResponse(documents=sorted(filenames), total_chunks=total_chunks)
+        return DocumentListResponse(
+            documents=sorted(filenames), total_chunks=total_chunks
+        )
 
     def delete_document(self, filename: str, user_id: int) -> int:
         results = self.collection.get(
             where={"$and": [{"user_id": user_id}, {"filename": filename}]},
         )
         if not results["ids"]:
-            raise BadRequestException(message="Document not found", detail=f"No chunks found for '{filename}'")
+            raise BadRequestException(
+                message="Document not found", detail=f"No chunks found for '{filename}'"
+            )
         count = len(results["ids"])
         self.collection.delete(ids=results["ids"])
         logger.info("Deleted %d chunks for '%s' (user %d)", count, filename, user_id)
@@ -69,7 +85,9 @@ class DocumentService:
 
     def _validate_file(self, file: UploadFile) -> None:
         if not file.filename:
-            raise BadRequestException(message="Invalid file", detail="Filename is required")
+            raise BadRequestException(
+                message="Invalid file", detail="Filename is required"
+            )
         ext = Path(file.filename).suffix.lower()
         if ext not in self.settings.ALLOWED_EXTENSIONS:
             raise BadRequestException(
@@ -101,7 +119,11 @@ class DocumentService:
             if len(current_chunk) + len(sentence) > chunk_size and current_chunk:
                 chunks.append(current_chunk.strip())
                 words = current_chunk.split()
-                overlap_text = " ".join(words[-overlap:]) if len(words) > overlap else current_chunk
+                overlap_text = (
+                    " ".join(words[-overlap:])
+                    if len(words) > overlap
+                    else current_chunk
+                )
                 current_chunk = overlap_text + " " + sentence
             else:
                 current_chunk += (" " + sentence) if current_chunk else sentence

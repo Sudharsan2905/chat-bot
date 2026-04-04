@@ -35,7 +35,10 @@ class ChatService:
     def get_history(self, session_id: int, user_id: int) -> ChatHistoryResponse:
         session = self.session_repo.find_by_id_and_user(session_id, user_id)
         if session is None:
-            raise NotFoundException(message="Session not found", detail=f"Session {session_id} not found for this user")
+            raise NotFoundException(
+                message="Session not found",
+                detail=f"Session {session_id} not found for this user",
+            )
         messages = self.chat_repo.find_by_session(session_id)
         total = self.chat_repo.count_by_session(session_id)
         return ChatHistoryResponse(
@@ -44,7 +47,9 @@ class ChatService:
             total=total,
         )
 
-    async def stream_chat(self, session_id: int, user_id: int, user_message: str) -> AsyncGenerator[str, None]:
+    async def stream_chat(
+        self, session_id: int, user_id: int, user_message: str
+    ) -> AsyncGenerator[str, None]:
         session = self.session_repo.find_by_id_and_user(session_id, user_id)
         if session is None:
             yield _sse_event("error", "Session not found")
@@ -78,8 +83,12 @@ class ChatService:
                     full_response += delta.content
                     yield _sse_event("chunk", delta.content)
 
-            user_msg = ChatMessage(session_id=session_id, role="user", content=user_message)
-            assistant_msg = ChatMessage(session_id=session_id, role="assistant", content=full_response)
+            user_msg = ChatMessage(
+                session_id=session_id, role="user", content=user_message
+            )
+            assistant_msg = ChatMessage(
+                session_id=session_id, role="assistant", content=full_response
+            )
             self.chat_repo.create_pair(user_msg, assistant_msg)
 
             yield _sse_event("done", full_response)
